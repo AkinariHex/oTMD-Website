@@ -36,7 +36,7 @@ export async function POST(request) {
   if ((await readJsonBody(request))?.action !== 'test') return reply(400, { error: 'invalid_action' });
 
   try {
-    const sent = await notifyProposal({ acronym: 'TEST', name: 'Test Tournament', link: 'https://otmd.app' }, id, true);
+    const sent = await notifyProposal({ acronym: 'TEST', name: 'Test Tournament', link: 'https://otmd.app' }, { id, username: '' }, true);
     return sent ? reply(200, { message: 'sent' }) : reply(502, { error: 'webhook_failed' });
   } catch {
     return reply(500, { error: 'Internal server error' });

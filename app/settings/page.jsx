@@ -1,43 +1,41 @@
+import { authOptions } from '@/app/api/auth/[...nextauth]/route';
+import styles from '@/components/Panel/Panel.module.css';
 import ApikeySettings from '@/components/Settings/ApikeySettings/ApikeySettings';
 import WebhookSettings from '@/components/Settings/WebhookSettings/WebhookSettings';
 import { supabaseAdmin } from '@/config/supabaseClient';
 import { getServerSession } from 'next-auth/next';
 import { redirect } from 'next/navigation';
-import { authOptions } from '@/app/api/auth/[...nextauth]/route';
-import styles from './settings.module.css';
 
-async function getSettings(sessionID) {
-  var { data, error } = await supabaseAdmin
-    .from('users')
-    .select('UUID,api_key,sendMatchesDiscord,discordChannelsMatch')
-    .eq('ID', sessionID);
+export const dynamic = 'force-dynamic';
 
-  if (error) {
-    return error;
-  }
-
-  return data[0];
+async function getSettings(userId) {
+  const { data, error } = await supabaseAdmin.from('users').select('api_key, sendMatchesDiscord, discordChannelsMatch').eq('ID', userId).maybeSingle();
+  if (error) throw error;
+  return data ?? {};
 }
 
 export default async function Settings() {
   const session = await getServerSession(authOptions);
+  if (!session) redirect('/');
 
-  session === null && redirect('/');
-
-  const settings = await getSettings(session.id);
+  let settings = null;
+  try {
+    settings = await getSettings(session.id);
+  } catch {
+    console.error('Settings read failed');
+  }
 
   return (
-    <div className={styles.settingsContainer}>
-      <div className={styles.title}>Account Settings</div>
-      <ApikeySettings
-        sessionID={session.id}
-        api_key={settings.api_key}
-        UUID={settings.UUID}
-      />
-      <WebhookSettings
-        sendMatchesDiscord={settings.sendMatchesDiscord}
-        discordChannelsMatch={settings.discordChannelsMatch}
-      />
-    </div>
+    <>
+      <h1 className={styles.pageTitle}>Settings</h1>
+      {settings ? (
+        <>
+          <ApikeySettings apiKey={settings.api_key} />
+          <WebhookSettings sendMatchesDiscord={settings.sendMatchesDiscord} discordChannelsMatch={settings.discordChannelsMatch} />
+        </>
+      ) : (
+        <p className={styles.empty}>Could not load your settings. Reload the page to try again.</p>
+      )}
+    </>
   );
 }

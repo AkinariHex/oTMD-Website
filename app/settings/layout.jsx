@@ -1,14 +1,10 @@
-import styles from './settings.module.css';
+import styles from '@/components/Panel/Panel.module.css';
 
 export const metadata = {
   title: 'Settings',
-  description: '',
+  description: 'Your o!TMD API key and Discord match posts.',
 };
 
-export default async function RootLayout({ children }) {
-  return (
-    <main className={styles.pageContainer}>
-      <div>{children}</div>
-    </main>
-  );
+export default function SettingsLayout({ children }) {
+  return <main className={styles.page}>{children}</main>;
 }

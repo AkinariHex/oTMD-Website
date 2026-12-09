@@ -1,6 +1,7 @@
 'use client';
 import {
   faGear,
+  faInbox,
   faPlus,
   faRightFromBracket,
   faUserShield,
@@ -63,6 +64,12 @@ export default function NavbarProfileDropdown({
         <Link href="/admin" ref={linksRef}>
           <FontAwesomeIcon icon={faUserShield} size="sm" color="#d9e3f0" />
           Admin
+        </Link>
+      )}
+      {isAdmin && (
+        <Link href="/admin/proposals" ref={linksRef}>
+          <FontAwesomeIcon icon={faInbox} size="sm" color="#d9e3f0" />
+          Proposals
         </Link>
       )}
       <div

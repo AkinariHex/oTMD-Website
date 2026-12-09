@@ -7,6 +7,7 @@ import TournamentDescription from '../TournamentDescription/TournamentDescriptio
 import TournamentLinksBar from '../TournamentLinksBar/TournamentLinksBar';
 import TournamentStagesBar from '../TournamentStagesBar/TournamentStagesBar';
 import TournamentStatusBar from '../TournamentStatusBar/TournamentStatusBar';
+import { PLACEHOLDER_IMAGE } from './TournamentItem';
 import styles from './TournamentModal.module.css';
 
 function TournamentModal({ selected, setSelected }) {
@@ -117,7 +118,8 @@ function TournamentModal({ selected, setSelected }) {
               variants={imageVariant}
               className={styles.banner}
               style={{
-                backgroundImage: `url("${selected.banner}")`,
+                // The placeholder sits under the banner, so it shows when the banner is missing or fails to load.
+                backgroundImage: [selected.banner && `url("${selected.banner}")`, `url("${PLACEHOLDER_IMAGE}")`].filter(Boolean).join(', '),
               }}
               /* layoutId={`tournament_layout_${selected.name}`} */
             />

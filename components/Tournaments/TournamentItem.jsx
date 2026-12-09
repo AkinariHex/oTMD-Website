@@ -3,45 +3,62 @@ import styles from '@/app/tournaments/tournaments.module.css';
 import clsx from 'clsx';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
+import { useState } from 'react';
 
-const PLACEHOLDER_IMAGE = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="600" height="200" viewBox="0 0 600 200"%3E%3Crect fill="%23333" width="600" height="200"/%3E%3Ctext fill="%23666" font-family="sans-serif" font-size="24" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3ENo Banner Available%3C/text%3E%3C/svg%3E';
+export const PLACEHOLDER_IMAGE = '/img/tournament-placeholder.svg';
+// UTC and plain spaces: Node and the browser ship different ICU data and time zones, and any difference breaks hydration.
+const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+const listVariant = {
+  hidden: { opacity: 0, y: 8 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: 'easeOut' } },
+};
+
+function dateRange(start, end) {
+  try {
+    return dateFormat.formatRange(new Date(start), new Date(end)).replace(/\s/g, ' ');
+  } catch {
+    return '';
+  }
+}
 
 function TournamentItem({ setSelected, tournament }) {
-  const listVariant = {
-    hidden: {
-      opacity: 0,
-    },
-    visible: {
-      opacity: 1,
-      transition: { duration: 0.3 },
-    },
-  };
-
-  const hasBanner = tournament?.banner && tournament.banner.length > 0;
+  const [failed, setFailed] = useState(false);
+  const showBanner = Boolean(tournament?.banner) && !failed;
 
   return (
-    <motion.div
+    <motion.button
+      type="button"
       variants={listVariant}
       className={styles.item}
       onClick={() => setSelected(tournament)}
     >
       <div className={styles.banner}>
         <Image
-          src={hasBanner ? tournament.banner : PLACEHOLDER_IMAGE}
-          alt={tournament.name}
+          src={showBanner ? tournament.banner : PLACEHOLDER_IMAGE}
+          alt=""
           fill
+          unoptimized={!showBanner}
+          onError={() => setFailed(true)}
+          sizes="(max-width: 1023px) 100vw, 30em"
         />
       </div>
-      <div className={clsx(styles.status, styles[tournament.statusClass])}>
-        {tournament.statusText}
+      <div className={styles.top}>
+        <span className={styles.acronym}>{tournament.acronym}</span>
+        <span className={clsx(styles.status, styles[tournament.statusClass])}>{tournament.statusText}</span>
       </div>
-      <div className={styles.name}>{tournament.name}</div>
-      {tournament.host && (
-        <div className={styles.host}>
-          hosted by <span>{tournament.host.username}</span>
+      <div className={styles.bottom}>
+        <div className={styles.name}>{tournament.name}</div>
+        <div className={styles.meta}>
+          <span className={styles.dates}>{dateRange(tournament.tourney_start, tournament.tourney_end)}</span>
+          {tournament.host && (
+            <span className={styles.host}>
+              hosted by <span>{tournament.host.username}</span>
+            </span>
+          )}
         </div>
-      )}
-    </motion.div>
+      </div>
+    </motion.button>
   );
 }
 

@@ -1,11 +1,12 @@
 'use client';
 
+import clsx from 'clsx';
 import { useState } from 'react';
-import styles from './ProposalWebhook.module.css';
+import styles from '@/components/Panel/Panel.module.css';
 
 const MESSAGES = {
   saved: 'Saved.',
-  sent: 'Test message sent.',
+  sent: 'Test message sent. Check the Discord channel.',
   invalid_webhook: 'That is not a Discord webhook URL.',
   webhook_failed: 'Discord refused the message. Check the webhook URL is saved and still exists.',
 };
@@ -25,6 +26,7 @@ export default function ProposalWebhook({ initialWebhook }) {
   const [saved, setSaved] = useState(initialWebhook);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const changed = webhook.trim() !== saved;
 
   const run = async (method, body) => {
     setBusy(true);
@@ -42,23 +44,22 @@ export default function ProposalWebhook({ initialWebhook }) {
         run('PUT', { proposalWebhook: webhook });
       }}
     >
-      <div className={styles.subtitle}>Tournament proposals</div>
-      <p className={styles.description}>Discord webhook that receives an embed for each tournament proposed from the app. Leave empty to turn it off.</p>
-      <input
-        className={styles.input}
-        type="url"
-        value={webhook}
-        onChange={(event) => setWebhook(event.target.value)}
-        placeholder="https://discord.com/api/webhooks/..."
-        spellCheck={false}
-        aria-label="Proposal webhook URL"
-      />
+      <div className={styles.header}>
+        <h2 className={styles.subtitle}>Discord notifications</h2>
+        <p className={styles.description}>
+          Each tournament proposed from the app is posted to this webhook. {saved ? 'Notifications are on.' : 'Notifications are off: no webhook saved.'}
+        </p>
+      </div>
+      <label className={styles.label}>
+        Proposal webhook URL
+        <input className={styles.input} type="url" value={webhook} onChange={(event) => setWebhook(event.target.value)} placeholder="https://discord.com/api/webhooks/..." spellCheck={false} />
+      </label>
       <div className={styles.actions}>
-        <button className={styles.button} type="submit" disabled={busy}>
+        <button className={clsx(styles.button, styles.primary)} type="submit" disabled={busy || !changed}>
           Save
         </button>
-        <button className={styles.button} type="button" disabled={busy || !saved} onClick={() => run('POST', { action: 'test' })}>
-          Send test
+        <button className={styles.button} type="button" disabled={busy || !saved || changed} onClick={() => run('POST', { action: 'test' })}>
+          Send test message
         </button>
         <span className={styles.status} role="status">
           {status}

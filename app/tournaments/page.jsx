@@ -1,5 +1,6 @@
 import TournamentContent from '@/components/Tournaments/TournamentContent';
 import { supabaseAdmin } from '@/config/supabaseClient';
+import { getProposals } from '@/lib/proposals';
 
 function updateTournamentStatus(tournaments) {
   let todayDate = new Date();
@@ -64,34 +65,44 @@ async function getTournaments() {
     return [];
   }
 
-  data = await data.sort((a, b) => {
-    let date1 = new Date(a.tourney_end);
-    let date2 = new Date(b.tourney_end);
+  data = data
+    .sort((a, b) => new Date(b.tourney_end) - new Date(a.tourney_end))
+    .slice(0, 15);
 
-    return date2 - date1;
-  });
+  return updateTournamentStatus(data);
+}
 
-  data.length = 15;
-
-  data = updateTournamentStatus(data);
-
-  return data;
+async function getPublicProposals() {
+  try {
+    const proposals = await getProposals();
+    return proposals
+      .filter((proposal) => !proposal.listed)
+      .map(({ acronym, name, link, proposers }) => ({
+        acronym,
+        name,
+        link,
+        proposers: proposers.map(({ osuId, username }) => ({ osuId, username })),
+      }));
+  } catch {
+    console.error('Proposal list failed');
+    return [];
+  }
 }
 
 export const revalidate = 20;
 
 export const metadata = {
   title: 'Tournaments',
-  description: '',
+  description: 'Tournaments supported by o!TMD and the ones proposed by the community.',
 };
 
 export default async function Tournaments() {
-  const tournamentsData = await getTournaments();
+  const [tournamentsData, proposals] = await Promise.all([getTournaments(), getPublicProposals()]);
 
   return (
     <>
       <h1>Tournaments</h1>
-      <TournamentContent tournaments={tournamentsData} />
+      <TournamentContent tournaments={tournamentsData} proposals={proposals} />
     </>
   );
 }

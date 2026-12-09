@@ -1,7 +1,7 @@
 import { supabaseAdmin } from '@/config/supabaseClient';
 import { notifyProposal } from '@/lib/admin';
 import { clientIp, consumeRateLimit, readJsonBody } from '@/lib/osuOAuthBroker';
-import { bearerToken, osuUserId } from '@/lib/osuIdentity';
+import { bearerToken, osuUser } from '@/lib/osuIdentity';
 import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
@@ -33,13 +33,14 @@ export async function POST(request) {
   const ipRetryAfter = consumeRateLimit(`proposal-ip:${clientIp(request)}`, now);
   if (ipRetryAfter) return reply(429, { error: 'rate_limited' }, { 'Retry-After': String(ipRetryAfter) });
 
-  let userId;
+  let user;
   try {
-    userId = await osuUserId(bearerToken(request), now);
+    user = await osuUser(bearerToken(request), now);
   } catch {
     return reply(502, { error: 'upstream_unavailable' });
   }
-  if (!userId) return reply(401, { error: 'invalid_token' });
+  if (!user) return reply(401, { error: 'invalid_token' });
+  const userId = user.id;
 
   const proposal = parseProposal(await readJsonBody(request, MAX_BODY_BYTES));
   if (!proposal) return reply(400, { error: 'invalid_proposal' });
@@ -59,7 +60,7 @@ export async function POST(request) {
       .upsert({ osu_user_id: userId, ...proposal, created_at: new Date().toISOString() }, { onConflict: 'osu_user_id,acronym' });
     if (error) throw error;
     // The proposal is already saved, so a missing or broken webhook never fails the request.
-    await notifyProposal(proposal, userId).catch(() => console.error('Proposal webhook failed'));
+    await notifyProposal(proposal, user).catch(() => console.error('Proposal webhook failed'));
     return reply(200, { message: 'proposed' });
   } catch {
     console.error('Tournament proposal failed');

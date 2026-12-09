@@ -1,9 +1,19 @@
 import { NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { supabaseAdmin } from '@/config/supabaseClient';
+import { isAdmin } from '@/lib/admin';
+import { announceTournament } from '@/lib/tournamentAnnounce';
 
+// Only admins add tournaments: their multipliers change every score the app records.
 export async function POST(request) {
+  const session = await getServerSession(authOptions);
+  if (!isAdmin(session?.id)) return NextResponse.json({ error: 'not_found' }, { status: 404 });
+
   try {
     const data = await request.json();
+    data.moderator = session.id;
+    data.moderatorName = session.username;
 
     let multipliers = {
       NM: { type: '*', value: data.mod_NM },
@@ -53,6 +63,7 @@ export async function POST(request) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+    await announceTournament(data).catch(() => console.error('Tournament webhook failed'));
 
     return NextResponse.json({ success: true, data: posted });
   } catch (err) {

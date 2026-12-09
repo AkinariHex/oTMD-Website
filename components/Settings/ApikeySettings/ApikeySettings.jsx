@@ -1,122 +1,109 @@
 'use client';
 
-import { Copy, Eye, EyeSlash } from 'iconsax-react';
+import ConfirmButton from '@/components/ConfirmButton/ConfirmButton';
+import styles from '@/components/Panel/Panel.module.css';
+import { faCopy, faEye, faEyeSlash, faKey } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import clsx from 'clsx';
 import { useState } from 'react';
-import { Tooltip } from 'react-tippy';
-import 'react-tippy/dist/tippy.css';
-import styles from './ApikeySettings.module.css';
 
-function ApikeySettings({ sessionID, api_key, UUID }) {
-  const [hideAPI, setHideAPI] = useState(true);
-  const [apikey, setApikey] = useState(api_key);
+const MASK = '•'.repeat(32);
 
-  function copyToClipboard() {
-    navigator.clipboard.writeText(apikey);
-  }
-
-  async function createApikey(id, uuid) {
-    const response = await fetch('/api/users/apikey', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ userId: id, uuid }),
-    });
-
+async function request(method) {
+  try {
+    const response = await fetch('/api/users/apikey', { method });
     const result = await response.json();
-
-    if (!response.ok) {
-      return console.log(result.error);
-    }
-
-    setApikey(result.api_key);
+    return response.ok ? result : null;
+  } catch {
+    return null;
   }
-
-  async function destroyApikey(id) {
-    const response = await fetch('/api/users/apikey', {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ userId: id }),
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      return console.log('Error deleting apikey!');
-    }
-
-    setApikey("You haven't generated any apikey!");
-    setHideAPI(false);
-  }
-
-  return (
-    <div className={styles.section}>
-      <div className={styles.subtitle}>o!TMD Apikey</div>
-      <div className={styles.field}>
-        <input
-          type="text"
-          placeholder="You haven't generated any apikey!"
-          value={
-            apikey !== undefined && apikey !== null && hideAPI
-              ? '*********************************************'
-              : apikey
-          }
-          disabled
-        />
-        {apikey !== undefined &&
-        apikey !== null &&
-        apikey !== "You haven't generated any apikey!" ? (
-          hideAPI ? (
-            <>
-              <button
-                onClick={() => setHideAPI((prev) => (prev ? false : true))}
-              >
-                <Eye size="18" color="#dadada" />
-              </button>
-              <Tooltip
-                title="Copied!"
-                position="right"
-                trigger="click"
-                arrow={false}
-              >
-                <button onClick={() => copyToClipboard()}>
-                  <Copy size="18" color="#dadada" />
-                </button>
-              </Tooltip>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={() => setHideAPI((prev) => (prev ? false : true))}
-              >
-                <EyeSlash size="18" color="#dadada" />
-              </button>
-              <Tooltip
-                title="Copied!"
-                position="right"
-                trigger="click"
-                arrow={false}
-              >
-                <button onClick={() => copyToClipboard()}>
-                  <Copy size="18" color="#dadada" />
-                </button>
-              </Tooltip>
-            </>
-          )
-        ) : (
-          ''
-        )}
-      </div>
-      <div className={styles.buttons}>
-        <button onClick={() => createApikey(sessionID, UUID)}>
-          Generate Apikey
-        </button>
-        <button onClick={() => destroyApikey(sessionID)}>Destroy Apikey</button>
-      </div>
-    </div>
-  );
 }
 
-export default ApikeySettings;
+export default function ApikeySettings({ apiKey: initialKey }) {
+  const [apiKey, setApiKey] = useState(initialKey ?? '');
+  const [visible, setVisible] = useState(false);
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const generate = async () => {
+    setBusy(true);
+    const result = await request('POST');
+    if (result?.api_key) {
+      setApiKey(result.api_key);
+      setVisible(true);
+      setStatus(apiKey ? 'New key created. Paste it in the app: the old one no longer works.' : 'Key created. Copy it into the app.');
+    } else {
+      setStatus('Could not create a key. Try again.');
+    }
+    setBusy(false);
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    const result = await request('DELETE');
+    if (result) {
+      setApiKey('');
+      setStatus('Key deleted. The app can no longer save matches to your account.');
+    } else {
+      setStatus('Could not delete the key. Try again.');
+    }
+    setBusy(false);
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(apiKey);
+      setStatus('Copied to the clipboard.');
+    } catch {
+      setStatus('Could not copy. Show the key and copy it by hand.');
+    }
+  };
+
+  return (
+    <section className={styles.section}>
+      <div className={styles.header}>
+        <h2 className={styles.subtitle}>o!TMD API key</h2>
+        <p className={styles.description}>
+          Lets the o!TMD app save your matches to this account. Paste it in the app under Settings, in the o!TMD website API key field. Keep it private.
+        </p>
+      </div>
+
+      {apiKey ? (
+        <>
+          <div className={styles.keyRow}>
+            <input className={clsx(styles.input, styles.mono)} value={visible ? apiKey : MASK} readOnly aria-label="API key" onFocus={(event) => visible && event.target.select()} />
+            <button type="button" className={styles.button} onClick={() => setVisible(!visible)} aria-pressed={visible}>
+              <FontAwesomeIcon icon={visible ? faEyeSlash : faEye} size="sm" />
+              {visible ? 'Hide' : 'Show'}
+            </button>
+            <button type="button" className={clsx(styles.button, styles.primary)} onClick={copy}>
+              <FontAwesomeIcon icon={faCopy} size="sm" />
+              Copy
+            </button>
+          </div>
+          <div className={styles.actions}>
+            <ConfirmButton disabled={busy} confirmLabel="Old key stops working: confirm" onConfirm={generate}>
+              Create a new key
+            </ConfirmButton>
+            <ConfirmButton disabled={busy} onConfirm={remove}>
+              Delete key
+            </ConfirmButton>
+            <span className={styles.status} role="status">
+              {status}
+            </span>
+          </div>
+        </>
+      ) : (
+        <div className={styles.actions}>
+          <button type="button" className={clsx(styles.button, styles.primary)} disabled={busy} onClick={generate}>
+            <FontAwesomeIcon icon={faKey} size="sm" />
+            Create API key
+          </button>
+          <span className={styles.status} role="status">
+            {status || 'You have no key yet.'}
+          </span>
+        </div>
+      )}
+    </section>
+  );
+}
