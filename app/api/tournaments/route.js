@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { supabaseAdmin } from '@/config/supabaseClient';
 import { isAdmin } from '@/lib/admin';
+import { notifyProposers } from '@/lib/notifications';
 import { announceTournament } from '@/lib/tournamentAnnounce';
 
 // Only admins add tournaments: their multipliers change every score the app records.
@@ -63,7 +64,11 @@ export async function POST(request) {
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
-    await announceTournament(data).catch(() => console.error('Tournament webhook failed'));
+    // The tournament is saved: a failed announcement or notification never fails the request.
+    await Promise.all([
+      announceTournament(data).catch(() => console.error('Tournament webhook failed')),
+      notifyProposers(data).catch(() => console.error('Proposer notification failed')),
+    ]);
 
     return NextResponse.json({ success: true, data: posted });
   } catch (err) {
