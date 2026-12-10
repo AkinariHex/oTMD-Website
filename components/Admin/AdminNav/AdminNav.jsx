@@ -1,6 +1,6 @@
 'use client';
 
-import { faHandHoldingHeart, faInbox } from '@fortawesome/free-solid-svg-icons';
+import { faBell, faHandHoldingHeart, faInbox } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import clsx from 'clsx';
 import Link from 'next/link';
@@ -10,6 +10,7 @@ import styles from './AdminNav.module.css';
 const TABS = [
   { href: '/admin/proposals', label: 'Proposals', icon: faInbox, counted: true },
   { href: '/admin', label: 'Donations & Discord', icon: faHandHoldingHeart },
+  { href: '/admin/notifications', label: 'Notifications', icon: faBell },
 ];
 
 export default function AdminNav({ waiting }) {

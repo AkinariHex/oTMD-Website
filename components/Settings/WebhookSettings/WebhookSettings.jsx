@@ -5,7 +5,7 @@ import { faDiscord } from '@fortawesome/free-brands-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useMemo, useState } from 'react';
 
-const BOT_INVITE = 'https://discord.com/api/oauth2/authorize?client_id=802887045638651974&permissions=8&scope=bot%20applications.commands';
+const BOT_INVITE = 'https://discord.com/oauth2/authorize?client_id=802887045638651974&permissions=536890368&scope=bot%20applications.commands';
 
 function parseChannels(value) {
   try {

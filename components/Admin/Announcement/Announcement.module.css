@@ -1,0 +1,30 @@
+.textarea {
+  height: auto;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.audience {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.audience legend {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #eee;
+}
+
+.option input {
+  accent-color: var(--main-accent-color);
+}
